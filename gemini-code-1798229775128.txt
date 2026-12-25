@@ -1,0 +1,1 @@
+Get-FileHash .\payloads\14.05\goldhen.bin, .\payloads\common\ftp.bin -Algorithm SHA256 | Format-Table -AutoSize
