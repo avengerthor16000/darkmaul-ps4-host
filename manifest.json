@@ -1,0 +1,48 @@
+{
+  "hostName": "DarkMaul PS4 Host",
+  "defaultFirmware": "14.05",
+  "firmwares": {
+    "14.05": {
+      "label": "14.05 (expérimental)",
+      "experimental": true,
+      "payloads": {
+        "goldhen": {
+          "path": "./payloads/14.05/goldhen.bin",
+          "sha256": ""
+        },
+        "ftp": {
+          "path": "./payloads/common/ftp.bin",
+          "sha256": ""
+        }
+      }
+    },
+    "14.02": {
+      "label": "14.02",
+      "experimental": false,
+      "payloads": {
+        "goldhen": {
+          "path": "./payloads/14.02/goldhen.bin",
+          "sha256": ""
+        },
+        "ftp": {
+          "path": "./payloads/common/ftp.bin",
+          "sha256": ""
+        }
+      }
+    },
+    "14.00": {
+      "label": "14.00",
+      "experimental": false,
+      "payloads": {
+        "goldhen": {
+          "path": "./payloads/14.00/goldhen.bin",
+          "sha256": ""
+        },
+        "ftp": {
+          "path": "./payloads/common/ftp.bin",
+          "sha256": ""
+        }
+      }
+    }
+  }
+}

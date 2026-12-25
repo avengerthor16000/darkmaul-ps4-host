@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DarkMaul PS4 Host</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f1014; color: #f3f4f6; margin: 0; padding: 1.5rem; }
+    .card { max-width: 640px; margin: auto; background: #181a22; border: 1px solid #2b2f3d; border-radius: 12px; padding: 1.5rem; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin: 1rem 0; }
+    label { display: block; font-size: 0.82rem; color: #9ca3af; margin-bottom: 0.3rem; }
+    select, input { width: 100%; padding: 0.65rem; border-radius: 8px; border: 1px solid #34394b; background: #272b38; color: #f3f4f6; }
+    button { width: 100%; padding: 0.85rem; margin-top: 0.5rem; border: 0; border-radius: 8px; font-weight: 600; cursor: pointer; }
+    .primary { background: #e11d48; color: #fff; }
+    .secondary { background: #272b38; color: #f3f4f6; }
+    pre { margin-top: 1rem; background: #101218; padding: 0.85rem; border-radius: 8px; color: #4ade80; white-space: pre-wrap; word-break: break-word; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1 id="title">DarkMaul PS4 Host</h1>
+    <div class="row">
+      <div>
+        <label for="fwSelect">Firmware</label>
+        <select id="fwSelect" onchange="onFwChange()"></select>
+      </div>
+      <div>
+        <label for="shaInput">SHA-256 attendu</label>
+        <input id="shaInput" type="text" placeholder="chargé depuis manifest.json">
+      </div>
+    </div>
+    <button class="primary" onclick="loadPayload('goldhen')">Charger GoldHEN</button>
+    <button class="secondary" onclick="loadPayload('ftp')">Charger FTP Server</button>
+    <pre id="log">[init] Chargement de manifest.json...</pre>
+  </div>
+
+  <script>
+    let manifest = null;
+
+    function logLine(msg) {
+      const el = document.getElementById('log');
+      el.textContent += "\n[" + new Date().toLocaleTimeString('fr-FR') + "] " + msg;
+    }
+
+    async function sha256Hex(buffer) {
+      const digest = await crypto.subtle.digest('SHA-256', buffer);
+      return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function init() {
+      try {
+        const res = await fetch('./manifest.json', { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        manifest = await res.json();
+        document.getElementById('title').textContent = manifest.hostName || 'DarkMaul PS4 Host';
+
+        const sel = document.getElementById('fwSelect');
+        Object.entries(manifest.firmwares || {}).forEach(([fw, cfg]) => {
+          const opt = document.createElement('option');
+          opt.value = fw;
+          opt.textContent = cfg.label || fw;
+          if (fw === manifest.defaultFirmware) opt.selected = true;
+          sel.appendChild(opt);
+        });
+        onFwChange();
+        logLine('manifest.json chargé.');
+      } catch (e) {
+        logLine('Erreur manifest.json : ' + e.message);
+      }
+    }
+
+    function onFwChange() {
+      const fw = document.getElementById('fwSelect').value;
+      const expected = manifest?.firmwares?.[fw]?.payloads?.goldhen?.sha256 || '';
+      document.getElementById('shaInput').value = expected;
+    }
+
+    async function loadPayload(kind) {
+      const fw = document.getElementById('fwSelect').value;
+      const entry = manifest?.firmwares?.[fw]?.payloads?.[kind];
+      if (!entry?.path) return logLine(`Payload ${kind} absent pour ${fw}.`);
+
+      const expected = (document.getElementById('shaInput').value || entry.sha256 || '').trim().toLowerCase();
+      logLine(`Téléchargement : ${entry.path}`);
+      try {
+        const res = await fetch(entry.path, { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const buf = await res.arrayBuffer();
+        const actual = await sha256Hex(buf);
+        if (expected && actual !== expected) {
+          return logLine(`ALERTE SHA-256 : attendu ${expected}, reçu ${actual}`);
+        }
+        logLine(`OK (${buf.byteLength} octets) • SHA-256 : ${actual}`);
+      } catch (e) {
+        logLine('Erreur : ' + e.message);
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
